@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F8FF">
+<meta name="description" content="小冰的小站：留言墙、跨年投票、许愿池、摇好运，一个不正经但很认真做的个人站。">
+<meta property="og:title" content="小冰的小站">
+<meta property="og:description" content="留言、投票、许愿、摇好运，四件事一次做完。">
+<title>小冰的小站</title>
+<style>
+/* ===================== 变量 ===================== */
+:root{
+  --ink:#12101A;
+  --ink-2:#3A3646;
+  --mute:#8B879B;
+  --card:#FFFFFF;
+  --purple:#6C4CF1;
+  --pink:#FF5C8A;
+  --yellow:#FFE05C;
+  --cyan:#3BE8D2;
+  --blue:#3E7BFA;
+  --line:2px solid var(--ink);
+  --hard:5px 5px 0 var(--ink);
+  --hard-sm:3px 3px 0 var(--ink);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:16px;
+  line-height:1.6;
+  color:var(--ink);
+  background:
+    radial-gradient(900px 520px at 8% -12%, #EEF0FF 0%, rgba(238,240,255,0) 60%),
+    radial-gradient(820px 520px at 102% 4%, #FFE6F1 0%, rgba(255,230,241,0) 58%),
+    linear-gradient(180deg,#F8F9FF 0%,#FFF4F9 50%,#F4F7FF 100%);
+  overflow:hidden;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background-image:
+    linear-gradient(rgba(18,16,26,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(18,16,26,.045) 1px, transparent 1px);
+  background-size:26px 26px;
+  opacity:.75;
+}
+.blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blobs i{position:absolute;display:block;border-radius:50%;filter:blur(48px);opacity:.55}
+.b1{width:260px;height:260px;left:-80px;top:-70px;background:#C7B6FF}
+.b2{width:300px;height:300px;right:-110px;top:110px;background:#FFC0D8}
+.b3{width:280px;height:280px;left:26%;bottom:-140px;background:#AFF2E8}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+/* ===================== 框架 ===================== */
+.app{
+  position:relative;
+  z-index:2;
+  height:100vh;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+}
+.viewport{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.page{
+  max-width:600px;
+  margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 18px) 18px 24px;
+}
+.pane{display:none}
+.pane.on{display:block;animation:fadeUp .26s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.tabbar{
+  flex:none;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  background:#FFFDF9;
+  border-top:var(--line);
+  z-index:10;
+}
+.tab{
+  appearance:none;
+  border:2px solid transparent;
+  background:transparent;
+  border-radius:14px;
+  padding:6px 0 5px;
+  font-family:inherit;
+  font-size:10.5px;
+  font-weight:800;
+  color:var(--mute);
+  cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  transition:all .18s cubic-bezier(.2,.9,.2,1);
+}
+.tab i{font-style:normal;font-size:17px;line-height:1.1;filter:grayscale(1);opacity:.5;transition:all .18s}
+.tab.on{
+  background:var(--yellow);
+  border-color:var(--ink);
+  color:var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+  transform:translate(-1px,-1px);
+}
+.tab.on i{filter:none;opacity:1}
+
+/* ===================== 通用 ===================== */
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 13px;
+  background:#fff;
+  border:var(--line);
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.06em;
+  color:var(--ink);
+  box-shadow:var(--hard-sm);
+  transform:rotate(-2deg);
+}
+.badge i{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--cyan);
+  box-shadow:0 0 0 1px var(--ink);
+  animation:blink 1.6s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.5}}
+
+.paneHead{padding:8px 2px 16px}
+.paneHead h2{
+  margin:0;
+  font-size:29px;
+  font-weight:900;
+  letter-spacing:-.03em;
+  line-height:1.15;
+}
+.paneHead p{
+  margin:7px 0 0;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--mute);
+}
+
+.card{
+  position:relative;
+  background:var(--card);
+  border:var(--line);
+  border-radius:20px;
+  box-shadow:var(--hard-sm);
+  padding:16px;
+}
+.card + .card{margin-top:16px}
+.cardT{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:15px;
+  font-weight:900;
+  margin-bottom:12px;
+}
+.cardT span{font-size:16px}
+.cardT em{
+  margin-left:auto;
+  font-style:normal;
+  font-size:11px;
+  font-weight:700;
+  color:var(--mute);
+}
+
+/* ===================== 首页 ===================== */
+.titleWrap{position:relative;display:flex;align-items:flex-end;gap:10px;margin:20px 0 0;padding-bottom:14px}
+h1{
+  position:relative;z-index:1;margin:0;
+  font-size:clamp(56px,17vw,84px);
+  line-height:.92;font-weight:900;letter-spacing:-.03em;
+  color:var(--ink);
+  text-shadow:6px 6px 0 var(--yellow);
+}
+.underline{
+  position:absolute;left:-4px;bottom:-3px;
+  width:min(186px,54vw);height:18px;z-index:0;color:var(--pink);
+}
+.sticker{
+  position:relative;z-index:1;margin-bottom:22px;
+  padding:5px 10px;background:#fff;border:var(--line);border-radius:12px;
+  font-size:12px;font-weight:800;
+  transform:rotate(-7deg);box-shadow:var(--hard-sm);white-space:nowrap;
+}
+.sub{margin:18px 0 0;font-size:15px;line-height:1.8;font-weight:500;color:var(--ink-2);max-width:17em}
+
+.cdRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}
+.cd{
+  background:#fff;border:var(--line);border-radius:18px;
+  box-shadow:var(--hard-sm);padding:13px 14px 12px;
+}
+.cd:nth-child(1){transform:rotate(-.7deg)}
+.cd:nth-child(2){transform:rotate(.7deg)}
+.cd k{display:block;font-size:11px;font-weight:800;color:var(--mute);letter-spacing:.06em}
+.cd .num{
+  display:flex;align-items:baseline;gap:3px;margin-top:2px;
+}
+.cd .num b{font-size:38px;font-weight:900;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cd .num i{font-style:normal;font-size:12px;font-weight:800;color:var(--ink-2)}
+.cd em{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--mute);margin-top:2px}
+
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  margin-top:16px;background:#fff;border:var(--line);border-radius:18px;
+  box-shadow:var(--hard-sm);overflow:hidden;
+}
+.stats div{padding:13px 8px;text-align:center;border-right:2px solid #EFEEF7}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-size:22px;font-weight:900;line-height:1.3;font-variant-numeric:tabular-nums}
+.stats span{font-size:10.5px;font-weight:700;color:var(--mute)}
+
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.qbtn{
+  appearance:none;cursor:pointer;font-family:inherit;text-align:left;
+  padding:14px;border:var(--line);border-radius:18px;
+  background:var(--yellow);box-shadow:var(--hard-sm);
+  transition:transform .14s, box-shadow .14s;
+}
+.qbtn:nth-child(2){background:var(--cyan)}
+.qbtn b{display:block;font-size:14px;font-weight:900}
+.qbtn span{display:block;font-size:11px;font-weight:600;color:#4A4458;margin-top:2px}
+.qbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+
+.latest{margin-top:16px}
+.latest .body{
+  margin:0;font-size:14px;line-height:1.8;color:#221F2B;
+  white-space:pre-wrap;overflow-wrap:break-word;
+}
+.latest .meta{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--mute)}
+
+/* ===================== 输入 ===================== */
+.seg{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  background:#F1F2FB;border:2px solid #E4E5F2;border-radius:14px;padding:5px;
+}
+.segBtn{
+  appearance:none;border:2px solid transparent;background:transparent;
+  padding:9px 0;border-radius:10px;font-family:inherit;
+  font-size:13.5px;font-weight:800;color:var(--mute);cursor:pointer;
+  transition:all .18s ease;
+}
+.segBtn.on{
+  background:var(--yellow);border-color:var(--ink);color:var(--ink);
+  box-shadow:2px 2px 0 var(--ink);transform:translate(-1px,-1px);
+}
+.field{display:block;margin-top:14px}
+.fieldK{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--mute);margin-bottom:6px}
+input,textarea{
+  width:100%;font-family:inherit;font-size:16px;line-height:1.6;color:var(--ink);
+  background:#fff;border:var(--line);border-radius:13px;padding:11px 13px;outline:none;
+  transition:box-shadow .18s ease, transform .18s ease;
+}
+input::placeholder,textarea::placeholder{color:#ADAABB}
+input:focus,textarea:focus{box-shadow:3px 3px 0 var(--purple);transform:translate(-1px,-1px)}
+textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
+.taWrap{position:relative;margin-top:14px}
+.counter{
+  position:absolute;right:11px;bottom:8px;font-size:11px;font-weight:700;
+  color:var(--mute);font-variant-numeric:tabular-nums;pointer-events:none;
+}
+#nameField{overflow:hidden;transition:opacity .26s ease, max-height .3s ease, margin .26s ease;max-height:110px}
+#nameField.hide{opacity:0;max-height:0;margin-top:0;pointer-events:none}
+.row{display:flex;align-items:center;gap:11px;margin-top:14px}
+.hint{margin:0;flex:1;font-size:11.5px;line-height:1.5;font-weight:500;color:var(--mute)}
+.btn{
+  flex:none;appearance:none;cursor:pointer;font-family:inherit;
+  font-size:14px;font-weight:800;letter-spacing:.02em;color:#fff;
+  background:var(--ink);border:2px solid var(--ink);border-radius:999px;
+  padding:11px 20px;box-shadow:4px 4px 0 var(--pink);
+  transition:transform .14s cubic-bezier(.2,.9,.2,1), box-shadow .14s ease, opacity .2s;
+  white-space:nowrap;
+}
+.btn:hover{transform:rotate(-2deg) scale(1.02)}
+.btn:active{transform:translate(3px,3px) rotate(0);box-shadow:1px 1px 0 var(--pink)}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:4px 4px 0 #C9C6D4}
+.btn.ghost{
+  background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);
+  font-size:13px;padding:9px 16px;
+}
+.btn.ghost:active{box-shadow:1px 1px 0 var(--ink)}
+
+/* ===================== 留言 ===================== */
+.list{display:grid;gap:13px;margin-top:16px}
+.note{
+  position:relative;background:#fff;border:var(--line);
+  border-left:8px solid var(--accent,#12101A);
+  border-radius:18px;padding:13px 15px 12px 13px;
+  box-shadow:4px 4px 0 rgba(18,16,26,.9);
+  animation:pop .42s cubic-bezier(.2,.9,.2,1) both;
+  transition:transform .18s cubic-bezier(.2,.9,.2,1);
+}
+.note:nth-child(3n+1){transform:rotate(-.45deg)}
+.note:nth-child(3n+2){transform:rotate(.38deg)}
+.note:hover{transform:translate(-2px,-2px) rotate(0)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.noteTop{display:flex;align-items:center;gap:9px}
+.ava{
+  width:32px;height:32px;flex:none;display:grid;place-items:center;
+  border:2px solid var(--ink);border-radius:10px;
+  font-size:13px;font-weight:900;color:#fff;box-shadow:1.5px 1.5px 0 var(--ink);
+}
+.who{
+  font-size:13.5px;font-weight:800;color:var(--ink);
+  max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tagm{
+  padding:1px 7px;border:1.5px solid var(--ink);border-radius:999px;
+  font-size:9.5px;font-weight:800;letter-spacing:.04em;line-height:1.5;flex:none;
+}
+.tagm.pub{background:var(--cyan)}
+.tagm.ano{background:#E9E7F3}
+.time{margin-left:auto;font-size:11px;font-weight:600;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.note .body{
+  margin:9px 0 10px;font-size:14.5px;line-height:1.8;color:#221F2B;
+  white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;
+}
+.noteFoot{display:flex;align-items:center;justify-content:space-between}
+.seq{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--mute);opacity:.55;font-variant-numeric:tabular-nums}
+.like{
+  appearance:none;cursor:pointer;font-family:inherit;
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border:1.5px solid var(--ink);border-radius:999px;
+  background:#fff;font-size:11px;font-weight:800;color:var(--ink);
+  transition:transform .14s ease, background .14s;
+}
+.like:active{transform:scale(.94)}
+.like.on{background:#FFE0EA}
+.like b{font-variant-numeric:tabular-nums}
+
+.more{
+  display:block;width:100%;margin-top:14px;padding:11px 0;
+  background:#fff;border:var(--line);border-radius:14px;
+  font-family:inherit;font-size:13px;font-weight:800;color:var(--ink);
+  box-shadow:var(--hard-sm);cursor:pointer;
+  transition:transform .12s, box-shadow .12s;
+}
+.more:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.more[hidden]{display:none}
+
+.empty{
+  padding:34px 20px;text-align:center;background:rgba(255,255,255,.72);
+  border:2px dashed rgba(18,16,26,.35);border-radius:18px;
+}
+.empty span{display:block;font-size:22px;line-height:1;margin-bottom:9px;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+.empty p{margin:0;font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.9}
+
+.sk{background:#fff;border:var(--line);border-radius:18px;padding:15px;box-shadow:4px 4px 0 rgba(18,16,26,.9)}
+.skBar{
+  height:9px;border-radius:5px;
+  background:linear-gradient(90deg,#EDEDF7 0%,#FAFAFF 45%,#EDEDF7 100%);
+  background-size:220% 100%;animation:sh 1.4s linear infinite;
+}
+.skBar + .skBar{margin-top:9px}
+@keyframes sh{from{background-position:0 0}to{background-position:-220% 0}}
+
+.err{padding:22px 18px;text-align:center;background:#FFE7EF;border:var(--line);border-radius:18px;box-shadow:var(--hard-sm)}
+.err p{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.7}
+
+/* ===================== 玩法 ===================== */
+.opts{display:grid;gap:9px}
+.opt{
+  position:relative;overflow:hidden;
+  appearance:none;cursor:pointer;font-family:inherit;text-align:left;
+  padding:11px 13px;border:var(--line);border-radius:13px;background:#fff;
+  transition:transform .14s ease, background .18s;
+}
+.opt:active{transform:scale(.99)}
+.opt .bar{
+  position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:rgba(255,224,92,.6);
+  transition:width .55s cubic-bezier(.2,.9,.2,1);
+  z-index:0;
+}
+.opt .txt{
+  position:relative;z-index:1;display:flex;align-items:center;gap:8px;
+  font-size:13.5px;font-weight:800;
+}
+.opt .pct{margin-left:auto;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.opt.mine{border-color:var(--purple);box-shadow:0 0 0 2px rgba(108,76,241,.18)}
+.opt.mine .pct{color:var(--purple)}
+.pollTip{margin:11px 0 0;font-size:11.5px;font-weight:600;color:var(--mute)}
+
+.wishList{display:grid;gap:9px;margin-top:14px}
+.wish{
+  padding:10px 12px;border:2px dashed rgba(18,16,26,.28);border-radius:13px;
+  background:#FFFDF4;
+  animation:pop .4s cubic-bezier(.2,.9,.2,1) both;
+}
+.wish p{margin:0;font-size:13.5px;line-height:1.75;color:#221F2B;overflow-wrap:break-word}
+.wish span{display:block;font-size:10.5px;font-weight:700;color:var(--mute);margin-top:4px}
+
+.luck{
+  text-align:center;padding:6px 2px 2px;
+}
+.luckBox{
+  margin-top:12px;padding:20px 16px;border:2px dashed rgba(18,16,26,.3);
+  border-radius:16px;background:#FFFCF0;min-height:86px;
+  display:grid;place-items:center;
+}
+.luckBox p{margin:0;font-size:15px;font-weight:800;line-height:1.7}
+.luckBox.roll{animation:shake .5s ease}
+@keyframes shake{
+  0%,100%{transform:none}
+  20%{transform:rotate(-1.6deg)}
+  50%{transform:rotate(1.8deg)}
+  80%{transform:rotate(-1deg)}
+}
+
+/* ===================== 关于 ===================== */
+.me{display:flex;align-items:center;gap:14px}
+.meAva{
+  width:64px;height:64px;flex:none;display:grid;place-items:center;
+  border:var(--line);border-radius:20px;background:var(--purple);color:#fff;
+  font-size:26px;font-weight:900;box-shadow:var(--hard-sm);
+  transform:rotate(-4deg);
+}
+.meInfo b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em}
+.meInfo span{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-top:2px}
+.meText{margin:14px 0 0;font-size:13.5px;line-height:1.9;color:var(--ink-2)}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.tg{
+  padding:4px 10px;border:1.5px solid var(--ink);border-radius:999px;
+  font-size:11px;font-weight:800;background:#fff;
+}
+.tg:nth-child(3n+1){background:var(--yellow)}
+.tg:nth-child(3n+2){background:#E8F7FF}
+.tg:nth-child(3n){background:#FFE9F2}
+
+.tl{position:relative;margin:0;padding:0 0 0 20px;list-style:none}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#E7E4F1}
+.tl li{position:relative;padding:0 0 14px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{
+  content:"";position:absolute;left:-19px;top:6px;width:9px;height:9px;
+  border:2px solid var(--ink);border-radius:50%;background:var(--yellow);
+}
+.tl b{display:block;font-size:13px;font-weight:900}
+.tl span{display:block;font-size:11.5px;font-weight:600;color:var(--mute);margin-top:1px}
+
+.foot{margin-top:22px;text-align:center}
+.foot .line{height:2px;background:repeating-linear-gradient(90deg,var(--ink) 0 8px,transparent 8px 15px);opacity:.16;margin-bottom:18px}
+.stamp{
+  display:inline-grid;place-items:center;width:72px;height:72px;margin:0 auto 12px;
+  border:2px dashed var(--ink);border-radius:50%;
+  font-size:10px;font-weight:800;line-height:1.35;letter-spacing:.04em;
+  transform:rotate(-9deg);opacity:.72;
+}
+.foot p{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);line-height:1.9}
+.foot p.small{font-size:10.5px;font-weight:500;letter-spacing:.02em;color:var(--mute)}
+
+/* ===================== 提示 ===================== */
+#toast{
+  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
+  transform:translate(-50%,16px);z-index:60;max-width:82vw;
+  padding:11px 18px;background:var(--ink);color:#fff;
+  border:2px solid var(--ink);border-radius:14px;
+  box-shadow:4px 4px 0 var(--cyan);
+  font-size:13px;font-weight:700;line-height:1.45;text-align:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion: reduce){
+  .badge i,.empty span,.note,.skBar,.wish,.pane.on{animation:none}
+  .btn,.more,.note,.opt{transition:none}
+}
+@media (max-width:360px){
+  .hint{font-size:11px}
+  .row{flex-wrap:wrap}
+  .hint{flex:1 1 100%;order:2}
+  .btn{width:100%;text-align:center}
+  .cd .num b{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div class="blobs" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div class="app">
+  <div class="viewport" id="viewport">
+    <main class="page">
+
+      <!-- ===== 首页 ===== -->
+      <section class="pane on" data-pane="home">
+        <div class="badge"><i></i>2026 → 2027 · 双节同庆</div>
+        <div class="titleWrap">
+          <h1>小冰</h1>
+          <span class="sticker">的小站</span>
+          <svg class="underline" viewBox="0 0 196 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M3 13C34 6 66 15 96 9c26-5 56-4 95 2" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>
+            <path d="M14 18c30-4 60 2 92-2 24-3 46-2 70 1" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".4"/>
+          </svg>
+        </div>
+        <p class="sub">圣诞和新年挨着来，干脆一起过。<br>留言、投票、许愿，随便玩。</p>
+
+        <div class="cdRow">
+          <div class="cd">
+            <k>平安夜</k>
+            <div class="num"><b id="cdXmasDays">--</b><i>天</i></div>
+            <em>12 月 24 日</em>
+          </div>
+          <div class="cd">
+            <k>新年</k>
+            <div class="num"><b id="cdNewDays">--</b><i>天</i></div>
+            <em>1 月 1 日</em>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div><b id="stNotes">0</b><span>条留言</span></div>
+          <div><b id="stWishes">0</b><span>个愿望</span></div>
+          <div><b id="stVotes">0</b><span>投票</span></div>
+        </div>
+
+        <div class="quick">
+          <button type="button" class="qbtn" data-go="notes"><b>去留言 💬</b><span>匿名也行，一句话就够</span></button>
+          <button type="button" class="qbtn" data-go="play"><b>玩一下 🎲</b><span>投票 / 许愿 / 摇好运</span></button>
+        </div>
+
+        <div class="card latest">
+          <div class="cardT"><span>🗒</span>最新一句<em id="latestTime"></em></div>
+          <div id="latestBox">
+            <p class="body" style="color:#8B879B">还没有人说话，第一条留给你。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 留言 ===== -->
+      <section class="pane" data-pane="notes">
+        <div class="paneHead">
+          <h2>留言墙</h2>
+          <p id="count">正在翻…</p>
+        </div>
+
+        <div class="card">
+          <div class="seg" id="seg">
+            <button type="button" class="segBtn on" data-anon="0">公开</button>
+            <button type="button" class="segBtn" data-anon="1">匿名</button>
+          </div>
+
+          <label class="field" id="nameField">
+            <span class="fieldK">怎么称呼你</span>
+            <input id="name" type="text" maxlength="12" autocomplete="off" placeholder="留个名字，下次好认你">
+          </label>
+
+          <div class="taWrap">
+            <span class="fieldK">想说点什么</span>
+            <textarea id="text" maxlength="200" placeholder="想说什么都行，一句也够。"></textarea>
+            <span class="counter"><b id="len">0</b>/200</span>
+          </div>
+
+          <div class="row">
+            <p class="hint" id="hint">公开会带上名字，匿名只留一句话。</p>
+            <button type="button" class="btn" id="send">贴上去</button>
+          </div>
+        </div>
+
+        <div class="list" id="noteList"></div>
+        <button type="button" class="more" id="more" hidden>看更早的</button>
+      </section>
+
+      <!-- ===== 玩法 ===== -->
+      <section class="pane" data-pane="play">
+        <div class="paneHead">
+          <h2>玩一下</h2>
+          <p>投个票、许个愿、摇个好运，都能留痕</p>
+        </div>
+
+        <div class="card">
+          <div class="cardT"><span>📊</span>跨年投票<em id="pollTotal"></em></div>
+          <p class="pollTip" style="margin:0 0 10px;font-size:13.5px;font-weight:800;color:var(--ink)" id="pollQ"></p>
+          <div class="opts" id="pollOpts"></div>
+          <p class="pollTip" id="pollTip">一人一票，投完看结果。</p>
+        </div>
+
+        <div class="card">
+          <div class="cardT"><span>⭐</span>许愿池<em>匿名投递</em></div>
+          <div class="taWrap" style="margin-top:0">
+            <textarea id="wishText" maxlength="80" placeholder="写给明年的自己，或者随便许一个。" style="min-height:74px"></textarea>
+            <span class="counter"><b id="wishLen">0</b>/80</span>
+          </div>
+          <div class="row">
+            <p class="hint">愿望会匿名挂在下面，谁都能看见。</p>
+            <button type="button" class="btn" id="wishSend">投进池子</button>
+          </div>
+          <div class="wishList" id="wishList"></div>
+        </div>
+
+        <div class="card luck">
+          <div class="cardT" style="justify-content:center"><span>🍀</span>摇个好运</div>
+          <p class="pollTip" style="margin:0">今天手气怎么样，摇一下就知道。</p>
+          <div class="luckBox" id="luckBox"><p>点下面那个按钮</p></div>
+          <button type="button" class="btn" id="luckBtn" style="margin-top:14px">摇一摇</button>
+        </div>
+      </section>
+
+      <!-- ===== 关于 ===== -->
+      <section class="pane" data-pane="about">
+        <div class="paneHead">
+          <h2>关于我</h2>
+          <p>一个不太正经的个人主页</p>
+        </div>
+
+        <div class="card">
+          <div class="me">
+            <div class="meAva">冰</div>
+            <div class="meInfo">
+              <b>小冰</b>
+              <span>08 / 09 · 河南 · 夜猫子</span>
+            </div>
+          </div>
+          <p class="meText">自己写代码、自己剪视频、自己打游戏，偶尔也自己发呆。<br>这个站是我搭的，留言会一直留着，明年再看挺有意思。</p>
+          <div class="tags">
+            <span class="tg">08后</span>
+            <span class="tg">夜猫子</span>
+            <span class="tg">键盘手</span>
+            <span class="tg">剪视频</span>
+            <span class="tg">爱折腾</span>
+            <span class="tg">嘴上说不熬夜</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardT"><span>🕰</span>一些小节点</div>
+          <ul class="tl">
+            <li><b>2026 年冬 · 这个小站上线</b><span>留言墙 + 投票 + 许愿池，都是自己写的</span></li>
+            <li><b>2026 年 · 开始折腾前端</b><span>从抄别人的页面开始，到现在能自己写</span></li>
+            <li><b>再往前 · 一直</b><span>在写代码和打游戏之间反复横跳</span></li>
+          </ul>
+        </div>
+
+        <div class="foot">
+          <div class="line"></div>
+          <div class="stamp">小冰<br>2026</div>
+          <p>made by 小冰 · 08 / 09 集合 🙌</p>
+          <p class="small">数据存在自己搭的云端，不用注册，也不用登录</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button type="button" class="tab on" data-tab="home"><i>🏠</i>首页</button>
+    <button type="button" class="tab" data-tab="notes"><i>💬</i>留言</button>
+    <button type="button" class="tab" data-tab="play"><i>🎲</i>玩法</button>
+    <button type="button" class="tab" data-tab="about"><i>🙋</i>关于</button>
+  </nav>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     连接配置：Gitee 仓库里的 comments.json（一份数据放全部板块）
+     只用于读写这一个仓库；换仓库 / 换令牌只改这里
+     ========================================================= */
+  var CFG = {
+    owner: "ebinjfjfjg",
+    repo: "xiaobing",
+    branch: "master",
+    path: "comments.json",
+    token: "0adbc10837f3f61abfa6bb40efae84f7"
+  };
+
+  var PAGE_SIZE = 10;
+  var MAX_NOTES = 500;
+  var MAX_WISHES = 200;
+  var MAX_TEXT = 200;
+  var MAX_WISH = 80;
+  var COOLDOWN = 15000;
+
+  var LS_DRAFT = "xb_draft_v3";
+  var LS_LAST = "xb_last_post_v3";
+  var LS_LIKE = "xb_liked_v3";
+  var LS_VOTE = "xb_voted_v3";
+
+  var AVA_COLORS = ["#6C4CF1", "#FF5C8A", "#F0972B", "#22C7B5", "#3E7BFA", "#E4536C"];
+
+  var LUCK = [
+    "今天适合把没说的话说出口 🌤",
+    "会有一条消息让你笑出声 📩",
+    "钱包会莫名其妙鼓一点点 💰",
+    "想见的人会主动来找你 🫶",
+    "今晚的睡眠质量，意外地好 😴",
+    "随手一摇就是好签，别怀疑 🍀",
+    "有个小惊喜在路上 🎁",
+    "烦心事会被一件小事冲淡 🌈",
+    "适合吃顿好的，别省 🍜",
+    "这次考试 / 作业，稳的 📚",
+    "会有人记得你说过的小事 ✨",
+    "老朋友会突然冒出来打招呼 👋",
+    "今天拍照会好看 📸",
+    "想放弃的那件事，再撑一下 🌱",
+    "会收到一句迟到很久的谢谢 🙏",
+    "运气不错，去买张刮刮乐（适度）🎟"
+  ];
+
+  var POLL_DEFAULT = {
+    q: "跨年那晚你打算怎么过？",
+    options: [
+      { k: "a", t: "在家躺平刷手机", v: 0 },
+      { k: "b", t: "和朋友出去浪", v: 0 },
+      { k: "c", t: "打游戏打到跨年", v: 0 },
+      { k: "d", t: "睡了，明天再说", v: 0 }
+    ]
+  };
+
+  var state = {
+    data: null,
+    sha: null,
+    loaded: false,
+    failed: "",
+    anon: false,
+    shown: PAGE_SIZE,
+    busy: false,
+    tab: "home"
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elViewport = $("viewport");
+  var elToast = $("toast");
+
+  /* ---------------- 工具 ---------------- */
+
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function toast(msg) {
+    elToast.textContent = msg;
+    elToast.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { elToast.classList.remove("show"); }, 2400);
+  }
+
+  function b64enc(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = "";
+    var i;
+    for (i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function b64dec(b64) {
+    var bin = atob(String(b64).replace(/\s+/g, ""));
+    var bytes = new Uint8Array(bin.length);
+    var i;
+    for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function relTime(ts) {
+    var now = Date.now();
+    var d = now - ts;
+    if (!ts || d < 0) return "刚刚";
+    if (d < 60000) return "刚刚";
+    if (d < 3600000) return Math.floor(d / 60000) + " 分钟前";
+    if (d < 86400000) return Math.floor(d / 3600000) + " 小时前";
+    var dt = new Date(ts);
+    var today = new Date();
+    var y = new Date(now - 86400000);
+    if (dt.getFullYear() === y.getFullYear() && dt.getMonth() === y.getMonth() && dt.getDate() === y.getDate()) {
+      return "昨天 " + pad(dt.getHours()) + ":" + pad(dt.getMinutes());
+    }
+    if (dt.getFullYear() === today.getFullYear()) {
+      return (dt.getMonth() + 1) + "月" + dt.getDate() + "日";
+    }
+    return dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日";
+  }
+
+  function avaColor(name) {
+    var s = String(name || "x");
+    var sum = 0;
+    var i;
+    for (i = 0; i < s.length; i++) sum += s.charCodeAt(i);
+    return AVA_COLORS[sum % AVA_COLORS.length];
+  }
+
+  function store(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* 无痕模式 */ }
+  }
+
+  function read(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function clampText(s, n) {
+    return String(s || "").trim().slice(0, n);
+  }
+
+  /* ---------------- 数据 ---------------- */
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function normalize(raw) {
+    var d = raw;
+    if (Array.isArray(d)) d = { notes: d };
+    if (!d || typeof d !== "object") d = {};
+    if (!Array.isArray(d.notes)) d.notes = [];
+    if (!Array.isArray(d.wishes)) d.wishes = [];
+    if (!d.poll || !Array.isArray(d.poll.options) || !d.poll.options.length) {
+      d.poll = clone(POLL_DEFAULT);
+    } else {
+      if (!d.poll.q) d.poll.q = POLL_DEFAULT.q;
+      d.poll.options.forEach(function (o) {
+        if (typeof o.v !== "number" || isNaN(o.v)) o.v = 0;
+      });
+    }
+    d.notes.forEach(function (n) {
+      if (typeof n.like !== "number" || isNaN(n.like)) n.like = 0;
+    });
+    d.notes = d.notes.slice(0, MAX_NOTES);
+    d.wishes = d.wishes.slice(0, MAX_WISHES);
+    return d;
+  }
+
+  function contentsUrl() {
+    return "https://gitee.com/api/v5/repos/" + CFG.owner + "/" + CFG.repo + "/contents/" + CFG.path;
+  }
+
+  function readRemote() {
+    var url = contentsUrl() +
+      "?access_token=" + encodeURIComponent(CFG.token) +
+      "&ref=" + encodeURIComponent(CFG.branch) +
+      "&t=" + Date.now();
+    return fetch(url, { cache: "no-store", headers: { Accept: "application/json" } })
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          if (res.status === 404) return { sha: null, data: normalize(null) };
+          var raw;
+          try { raw = JSON.parse(txt); } catch (e) {
+            throw new Error("接口返回异常（HTTP " + res.status + "）");
+          }
+          if (!res.ok) throw new Error(raw && raw.message ? raw.message : ("HTTP " + res.status));
+          var parsed;
+          try { parsed = JSON.parse(b64dec(raw.content || "")); } catch (e) { parsed = null; }
+          return { sha: raw.sha || null, data: normalize(parsed) };
+        });
+      });
+  }
+
+  function writeRemote(data, sha, message) {
+    var body = {
+      access_token: CFG.token,
+      message: message,
+      content: b64enc(JSON.stringify(data, null, 2) + "\n"),
+      branch: CFG.branch
+    };
+    if (sha) body.sha = sha;
+    return fetch(contentsUrl(), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var j;
+        try { j = JSON.parse(txt); } catch (e) { j = {}; }
+        if (!res.ok) {
+          var err = new Error(j && j.message ? j.message : ("HTTP " + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        return j.sha || (j.content && j.content.sha) || "";
+      });
+    });
+  }
+
+  /* 读最新 → 改 → 写回；冲突自动重试一次 */
+  function commit(op, message, attempt) {
+    attempt = attempt || 0;
+    return readRemote().then(function (res) {
+      state.sha = res.sha;
+      var draft = res.data;
+      op(draft);
+      state.data = normalize(draft);
+      return writeRemote(state.data, state.sha, message);
+    }).then(function (newSha) {
+      state.sha = newSha || state.sha;
+      state.loaded = true;
+      state.failed = "";
+      renderAll();
+      return true;
+    }).catch(function (err) {
+      if (attempt < 1) return commit(op, message, attempt + 1);
+      state.failed = err && err.message ? err.message : "网络不太行";
+      renderAll();
+      throw err;
+    });
+  }
+
+  function load() {
+    readRemote().then(function (res) {
+      state.sha = res.sha;
+      state.data = res.data;
+      state.loaded = true;
+      state.failed = "";
+      renderAll();
+    }).catch(function (err) {
+      state.loaded = true;
+      state.failed = err && err.message ? err.message : "网络不太行";
+      state.data = normalize(null);
+      renderAll();
+    });
+  }
+
+  /* ---------------- 倒计时 ---------------- */
+
+  function daysUntil(month, day) {
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var target = new Date(now.getFullYear(), month - 1, day);
+    if (target.getTime() < today.getTime()) target = new Date(now.getFullYear() + 1, month - 1, day);
+    return Math.round((target.getTime() - today.getTime()) / 86400000);
+  }
+
+  function renderCountdown() {
+    var x = daysUntil(12, 24);
+    var n = daysUntil(1, 1);
+    $("cdXmasDays").textContent = x === 0 ? "今" : String(x);
+    $("cdNewDays").textContent = n === 0 ? "今" : String(n);
+    if (x === 0) $("cdXmasDays").style.fontSize = "30px";
+    if (n === 0) $("cdNewDays").style.fontSize = "30px";
+  }
+
+  /* ---------------- 渲染：首页 ---------------- */
+
+  function renderHome() {
+    var d = state.data;
+    var notes = d.notes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    var votes = 0;
+    d.poll.options.forEach(function (o) { votes += o.v; });
+
+    $("stNotes").textContent = String(notes.length);
+    $("stWishes").textContent = String(d.wishes.length);
+    $("stVotes").textContent = String(votes);
+
+    var box = $("latestBox");
+    box.textContent = "";
+    if (notes.length) {
+      var latest = notes[0];
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.style.marginBottom = "7px";
+      var who = document.createElement("span");
+      who.textContent = latest.a ? "神秘人" : String(latest.n || "朋友");
+      var t = document.createElement("span");
+      t.textContent = "· " + relTime(latest.ts || 0);
+      meta.appendChild(who);
+      meta.appendChild(t);
+      var body = document.createElement("p");
+      body.className = "body";
+      body.textContent = String(latest.t || "");
+      box.appendChild(meta);
+      box.appendChild(body);
+      $("latestTime").textContent = "共 " + notes.length + " 条";
+    } else {
+      var p = document.createElement("p");
+      p.className = "body";
+      p.style.color = "#8B879B";
+      p.textContent = "还没有人说话，第一条留给你。";
+      box.appendChild(p);
+      $("latestTime").textContent = "";
+    }
+  }
+
+  /* ---------------- 渲染：留言 ---------------- */
+
+  function likedSet() {
+    var raw = read(LS_LIKE);
+    if (!raw) return {};
+    try {
+      var arr = JSON.parse(raw);
+      var map = {};
+      if (Array.isArray(arr)) arr.forEach(function (id) { map[id] = 1; });
+      return map;
+    } catch (e) { return {}; }
+  }
+
+  function saveLiked(map) {
+    var arr = Object.keys(map);
+    store(LS_LIKE, JSON.stringify(arr.slice(-300)));
+  }
+
+  function makeSk() {
+    var box = document.createElement("div");
+    box.className = "sk";
+    [36, 84, 58].forEach(function (w) {
+      var b = document.createElement("div");
+      b.className = "skBar";
+      b.style.width = w + "%";
+      box.appendChild(b);
+    });
+    return box;
+  }
+
+  function makeEmpty(text, icon) {
+    var box = document.createElement("div");
+    box.className = "empty";
+    var s = document.createElement("span");
+    s.textContent = icon || "🎈";
+    var p = document.createElement("p");
+    p.innerHTML = text;
+    box.appendChild(s);
+    box.appendChild(p);
+    return box;
+  }
+
+  function makeNote(item, index) {
+    var isAnon = !!item.a;
+    var color = isAnon ? "#12101A" : avaColor(item.n);
+    var liked = likedSet();
+
+    var art = document.createElement("article");
+    art.className = "note";
+    art.style.setProperty("--accent", color);
+    art.style.animationDelay = Math.min(index, 8) * 40 + "ms";
+
+    var top = document.createElement("div");
+    top.className = "noteTop";
+
+    var ava = document.createElement("span");
+    ava.className = "ava";
+    ava.style.background = color;
+    ava.textContent = isAnon ? "?" : String(item.n || "友").slice(0, 1);
+
+    var who = document.createElement("span");
+    who.className = "who";
+    who.textContent = isAnon ? "神秘人" : String(item.n || "朋友");
+
+    var tag = document.createElement("span");
+    tag.className = "tagm " + (isAnon ? "ano" : "pub");
+    tag.textContent = isAnon ? "匿名" : "公开";
+
+    var time = document.createElement("span");
+    time.className = "time";
+    time.setAttribute("data-ts", String(item.ts || 0));
+    time.textContent = relTime(item.ts || 0);
+
+    top.appendChild(ava);
+    top.appendChild(who);
+    top.appendChild(tag);
+    top.appendChild(time);
+
+    var body = document.createElement("p");
+    body.className = "body";
+    body.textContent = String(item.t || "");
+
+    var foot = document.createElement("div");
+    foot.className = "noteFoot";
+
+    var seq = document.createElement("span");
+    seq.className = "seq";
+    seq.textContent = "#" + String(index + 1).padStart(2, "0");
+
+    var like = document.createElement("button");
+    like.type = "button";
+    like.className = "like" + (liked[item.id] ? " on" : "");
+    like.setAttribute("data-like", item.id);
+    like.innerHTML = (liked[item.id] ? "❤️ " : "🤍 ") + "<b>" + (item.like || 0) + "</b>";
+
+    foot.appendChild(seq);
+    foot.appendChild(like);
+
+    art.appendChild(top);
+    art.appendChild(body);
+    art.appendChild(foot);
+    return art;
+  }
+
+  function renderNotes() {
+    var list = $("noteList");
+    var countEl = $("count");
+    var more = $("more");
+    list.textContent = "";
+
+    if (!state.loaded) {
+      countEl.textContent = "正在翻…";
+      more.hidden = true;
+      list.appendChild(makeSk());
+      list.appendChild(makeSk());
+      return;
+    }
+
+    if (state.failed && !state.data.notes.length) {
+      countEl.textContent = "";
+      more.hidden = true;
+      list.appendChild(makeEmpty("留言没读出来：" + state.failed + "<br>下拉刷新或稍后再试", "📡"));
+      return;
+    }
+
+    var notes = state.data.notes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    if (!notes.length) {
+      countEl.textContent = "还没有人说话";
+      more.hidden = true;
+      list.appendChild(makeEmpty("墙上还空着。<br>来当第一个说话的。", "🎈"));
+      return;
+    }
+
+    var items = notes.slice(0, state.shown);
+    var i;
+    for (i = 0; i < items.length; i++) list.appendChild(makeNote(items[i], i));
+    countEl.textContent = notes.length + " 条 · " + "最新在最上面";
+    more.hidden = notes.length <= state.shown;
+  }
+
+  /* ---------------- 渲染：投票 ---------------- */
+
+  function votedKey() { return read(LS_VOTE) || ""; }
+
+  function renderPoll() {
+    var d = state.data;
+    var box = $("pollOpts");
+    var total = 0;
+    d.poll.options.forEach(function (o) { total += o.v; });
+
+    $("pollQ").textContent = d.poll.q;
+    $("pollTotal").textContent = total ? "共 " + total + " 票" : "还没人投";
+    box.textContent = "";
+
+    var voted = votedKey();
+    d.poll.options.forEach(function (o) {
+      var pct = total ? Math.round((o.v / total) * 100) : 0;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt" + (voted === o.k ? " mine" : "");
+
+      var bar = document.createElement("span");
+      bar.className = "bar";
+      bar.style.width = (voted ? pct : 0) + "%";
+
+      var txt = document.createElement("span");
+      txt.className = "txt";
+      var label = document.createElement("span");
+      label.textContent = o.t;
+      txt.appendChild(label);
+
+      if (voted) {
+        var p = document.createElement("span");
+        p.className = "pct";
+        p.textContent = pct + "%";
+        txt.appendChild(p);
+      }
+
+      btn.appendChild(bar);
+      btn.appendChild(txt);
+      btn.addEventListener("click", function () { vote(o.k); });
+      box.appendChild(btn);
+    });
+
+    $("pollTip").textContent = voted
+      ? "你投过了，感谢参与 ✓"
+      : "一人一票，投完看结果。";
+  }
+
+  function vote(key) {
+    if (state.busy) { toast("等一下，正在写入"); return; }
+    if (votedKey()) { toast("你已经投过了"); return; }
+    var opt = null;
+    state.data.poll.options.forEach(function (o) { if (o.k === key) opt = o; });
+    if (!opt) return;
+
+    state.busy = true;
+    commit(function (d) {
+      var hit = null;
+      d.poll.options.forEach(function (o) { if (o.k === key) hit = o; });
+      if (hit) hit.v += 1;
+    }, "投票：" + opt.t).then(function () {
+      state.busy = false;
+      store(LS_VOTE, key);
+      renderAll();
+      toast("投好了 ✓");
+    }).catch(function (err) {
+      state.busy = false;
+      toast("投票没成功：" + (err && err.message ? err.message : "网络不太行"));
+    });
+  }
+
+  /* ---------------- 渲染：许愿 ---------------- */
+
+  function renderWishes() {
+    var box = $("wishList");
+    box.textContent = "";
+    var list = state.data.wishes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+
+    if (!list.length) {
+      var e = document.createElement("p");
+      e.className = "pollTip";
+      e.style.textAlign = "center";
+      e.style.padding = "8px 0";
+      e.textContent = "池子还是空的，第一个愿望给你。";
+      box.appendChild(e);
+      return;
+    }
+
+    list.slice(0, 5).forEach(function (w, i) {
+      var item = document.createElement("div");
+      item.className = "wish";
+      item.style.animationDelay = i * 40 + "ms";
+      var p = document.createElement("p");
+      p.textContent = String(w.t || "");
+      var s = document.createElement("span");
+      s.textContent = "匿名 · " + relTime(w.ts || 0);
+      item.appendChild(p);
+      item.appendChild(s);
+      box.appendChild(item);
+    });
+  }
+
+  function sendWish() {
+    if (state.busy) { toast("等一下，正在写入"); return; }
+    var el = $("wishText");
+    var text = clampText(el.value, MAX_WISH);
+    if (!text) { toast("写一句吧，八个字也行"); el.focus(); return; }
+
+    var item = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      t: text,
+      ts: Date.now()
+    };
+
+    state.busy = true;
+    $("wishSend").disabled = true;
+    $("wishSend").textContent = "投递中…";
+
+    commit(function (d) {
+      d.wishes.unshift(item);
+      d.wishes = d.wishes.slice(0, MAX_WISHES);
+    }, "许愿").then(function () {
+      state.busy = false;
+      $("wishSend").disabled = false;
+      $("wishSend").textContent = "投进池子";
+      el.value = "";
+      $("wishLen").textContent = "0";
+      renderAll();
+      toast("愿望收到 ✓");
+    }).catch(function (err) {
+      state.busy = false;
+      $("wishSend").disabled = false;
+      $("wishSend").textContent = "投进池子";
+      toast("没投进去：" + (err && err.message ? err.message : "网络不太行"));
+    });
+  }
+
+  /* ---------------- 摇好运 ---------------- */
+
+  function renderLuck(text) {
+    var box = $("luckBox");
+    box.textContent = "";
+    var p = document.createElement("p");
+    p.textContent = text;
+    box.appendChild(p);
+    box.classList.remove("roll");
+    void box.offsetWidth;
+    box.classList.add("roll");
+  }
+
+  /* ---------------- 渲染：全部 ---------------- */
+
+  function renderAll() {
+    renderCountdown();
+    renderHome();
+    renderNotes();
+    renderPoll();
+    renderWishes();
+  }
+
+  /* ---------------- 留言 ---------------- */
+
+  function setAnon(on, silent) {
+    state.anon = !!on;
+    var btns = $("seg").querySelectorAll(".segBtn");
+    var i;
+    for (i = 0; i < btns.length; i++) {
+      var isAnonBtn = btns[i].getAttribute("data-anon") === "1";
+      btns[i].classList.toggle("on", isAnonBtn === state.anon);
+    }
+    $("nameField").classList.toggle("hide", state.anon);
+    $("hint").textContent = state.anon
+      ? "现在是匿名，别人只看到「神秘人」。"
+      : "公开会带上名字，匿名只留一句话。";
+    if (!silent) {
+      if (state.anon) $("text").focus();
+      saveDraft();
+    }
+  }
+
+  function saveDraft() {
+    store(LS_DRAFT, JSON.stringify({
+      n: $("name").value,
+      t: $("text").value,
+      a: state.anon
+    }));
+  }
+
+  function restoreDraft() {
+    var raw = read(LS_DRAFT);
+    if (!raw) return;
+    var d = null;
+    try { d = JSON.parse(raw); } catch (e) { d = null; }
+    if (!d) return;
+    if (typeof d.n === "string") $("name").value = d.n.slice(0, 12);
+    if (typeof d.t === "string") $("text").value = d.t.slice(0, MAX_TEXT);
+    $("len").textContent = String($("text").value.length);
+    setAnon(!!d.a, true);
+  }
+
+  function setSending(on) {
+    var b = $("send");
+    b.disabled = on;
+    b.textContent = on ? "正在贴…" : "贴上去";
+  }
+
+  function submitNote() {
+    if (state.busy) { toast("等一下，正在写入"); return; }
+    var text = clampText($("text").value, MAX_TEXT);
+    var name = clampText($("name").value, 12);
+
+    if (!text) { toast("先写一句吧，一句也够"); $("text").focus(); return; }
+    if (!state.anon && !name) { toast("留个名字，或者切到匿名"); $("name").focus(); return; }
+
+    var last = parseInt(read(LS_LAST) || "0", 10);
+    if (last && Date.now() - last < COOLDOWN) {
+      toast("慢一点，" + Math.ceil((COOLDOWN - (Date.now() - last)) / 1000) + " 秒后再说");
+      return;
+    }
+
+    var item = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      n: state.anon ? "" : name,
+      t: text,
+      a: state.anon,
+      ts: Date.now(),
+      like: 0
+    };
+
+    state.busy = true;
+    setSending(true);
+
+    commit(function (d) {
+      d.notes.unshift(item);
+      d.notes = d.notes.slice(0, MAX_NOTES);
+    }, "留言：" + (item.a ? "匿名" : item.n)).then(function () {
+      state.busy = false;
+      setSending(false);
+      $("text").value = "";
+      $("len").textContent = "0";
+      if (!state.anon) $("name").value = "";
+      saveDraft();
+      store(LS_LAST, String(Date.now()));
+      state.shown = Math.max(PAGE_SIZE, state.shown + 1);
+      renderAll();
+      toast("贴好了，谢谢你来说话");
+      switchTab("notes");
+      elViewport.scrollTo({ top: 240, behavior: "smooth" });
+    }).catch(function (err) {
+      state.busy = false;
+      setSending(false);
+      toast("没贴上去：" + (err && err.message ? err.message : "网络不太行") + "，再点一次");
+    });
+  }
+
+  function likeNote(id) {
+    if (state.busy) { toast("等一下，正在写入"); return; }
+    var liked = likedSet();
+    if (liked[id]) { toast("这条已经赞过啦"); return; }
+
+    var note = null;
+    state.data.notes.forEach(function (n) { if (n.id === id) note = n; });
+    if (!note) return;
+
+    state.busy = true;
+    commit(function (d) {
+      d.notes.forEach(function (n) {
+        if (n.id === id) n.like = (n.like || 0) + 1;
+      });
+    }, "点赞").then(function () {
+      state.busy = false;
+      liked[id] = 1;
+      saveLiked(liked);
+      renderAll();
+    }).catch(function (err) {
+      state.busy = false;
+      toast("点赞没成功：" + (err && err.message ? err.message : "网络不太行"));
+    });
+  }
+
+  /* ---------------- Tab ---------------- */
+
+  function switchTab(name) {
+    state.tab = name;
+    var panes = document.querySelectorAll(".pane");
+    var i;
+    for (i = 0; i < panes.length; i++) {
+      panes[i].classList.toggle("on", panes[i].getAttribute("data-pane") === name);
+    }
+    var tabs = document.querySelectorAll(".tab");
+    for (i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle("on", tabs[i].getAttribute("data-tab") === name);
+    }
+    elViewport.scrollTop = 0;
+  }
+
+  /* ---------------- 彩屑 ---------------- */
+
+  function initConfetti() {
+    var cv = $("confetti");
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = 0, h = 0, parts = [], raf = 0, running = true;
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var COLORS = ["#6C4CF1", "#FF5C8A", "#FFE05C", "#3BE8D2", "#3E7BFA"];
+
+    function make(spread) {
+      return {
+        x: Math.random() * w,
+        y: spread ? Math.random() * h : -16,
+        s: 5 + Math.random() * 6,
+        vy: 0.16 + Math.random() * 0.42,
+        vx: -0.22 + Math.random() * 0.44,
+        r: Math.random() * Math.PI,
+        vr: -0.009 + Math.random() * 0.018,
+        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+        a: 0.4 + Math.random() * 0.4,
+        t: Math.floor(Math.random() * 3)
+      };
+    }
+
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      cv.width = Math.floor(w * dpr);
+      cv.height = Math.floor(h * dpr);
+      cv.style.width = w + "px";
+      cv.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var target = Math.round(Math.min(36, Math.max(14, w * h / 44000)));
+      while (parts.length < target) parts.push(make(true));
+      if (parts.length > target) parts.length = target;
+      draw();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      var i;
+      for (i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.r);
+        ctx.globalAlpha = p.a;
+        ctx.fillStyle = p.c;
+        if (p.t === 0) {
+          ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        } else if (p.t === 1) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.s / 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, -p.s * 0.62);
+          ctx.lineTo(p.s * 0.17, -p.s * 0.17);
+          ctx.lineTo(p.s * 0.62, 0);
+          ctx.lineTo(p.s * 0.17, p.s * 0.17);
+          ctx.lineTo(0, p.s * 0.62);
+          ctx.lineTo(-p.s * 0.17, p.s * 0.17);
+          ctx.lineTo(-p.s * 0.62, 0);
+          ctx.lineTo(-p.s * 0.17, -p.s * 0.17);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function tick() {
+      if (!running) { raf = 0; return; }
+      var i;
+      for (i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.y += p.vy;
+        p.x += p.vx;
+        p.r += p.vr;
+        if (p.y > h + 18 || p.x < -30 || p.x > w + 30) parts[i] = make(false);
+      }
+      draw();
+      raf = requestAnimationFrame(tick);
+    }
+
+    resize();
+    if (!reduced) raf = requestAnimationFrame(tick);
+
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", function () {
+      running = !document.hidden;
+      if (running && !reduced && !raf) raf = requestAnimationFrame(tick);
+    });
+  }
+
+  /* ---------------- 事件 ---------------- */
+
+  $("tabbar").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".tab") : null;
+    if (!btn) return;
+    switchTab(btn.getAttribute("data-tab"));
+  });
+
+  document.addEventListener("click", function (e) {
+    var go = e.target.closest ? e.target.closest("[data-go]") : null;
+    if (go) {
+      switchTab(go.getAttribute("data-go"));
+      return;
+    }
+    var like = e.target.closest ? e.target.closest("[data-like]") : null;
+    if (like) {
+      likeNote(like.getAttribute("data-like"));
+    }
+  });
+
+  $("seg").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".segBtn") : null;
+    if (!btn) return;
+    setAnon(btn.getAttribute("data-anon") === "1");
+  });
+
+  $("text").addEventListener("input", function () {
+    $("len").textContent = String($("text").value.length);
+    saveDraft();
+  });
+
+  $("name").addEventListener("input", saveDraft);
+
+  $("text").addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      submitNote();
+    }
+  });
+
+  $("send").addEventListener("click", submitNote);
+
+  $("more").addEventListener("click", function () {
+    state.shown += PAGE_SIZE;
+    renderNotes();
+  });
+
+  $("wishText").addEventListener("input", function () {
+    $("wishLen").textContent = String($("wishText").value.length);
+  });
+
+  $("wishSend").addEventListener("click", sendWish);
+
+  $("luckBtn").addEventListener("click", function () {
+    var pick = LUCK[Math.floor(Math.random() * LUCK.length)];
+    renderLuck(pick);
+    if (navigator.vibrate) {
+      try { navigator.vibrate(18); } catch (e) { /* 忽略 */ }
+    }
+  });
+
+  setInterval(function () {
+    var nodes = document.querySelectorAll(".time[data-ts]");
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      nodes[i].textContent = relTime(parseInt(nodes[i].getAttribute("data-ts"), 10));
+    }
+  }, 60000);
+
+  /* ---------------- 启动 ---------------- */
+
+  restoreDraft();
+  initConfetti();
+  renderCountdown();
+  state.data = normalize(null);
+  renderAll();
+  load();
+})();
+</script>
+</body>
+</html>
