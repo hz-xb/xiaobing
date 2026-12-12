@@ -592,7 +592,7 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
           </div>
 
           <div class="row">
-            <p class="hint" id="hint">公开会带上名字，匿名只留一句话。</p>
+            <p class="hint" id="hint">公开会带上名字，匿名只留一句话。<br><b style="color:#6C4CF1">留言先锁着，平安夜 20:00 一起开</b></p>
             <button type="button" class="btn" id="send">贴上去</button>
           </div>
         </div>
@@ -1016,6 +1016,13 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
       box.appendChild(meta);
       box.appendChild(body);
       $("latestTime").textContent = "共 " + notes.length + " 条";
+    } else if (sealedNow()) {
+      var p = document.createElement("p");
+      p.className = "body";
+      p.style.color = "#8B879B";
+      p.textContent = "留言墙还封着，平安夜 20:00 一起开。";
+      box.appendChild(p);
+      $("latestTime").textContent = "还有 " + revealLeft();
     } else {
       var p = document.createElement("p");
       p.className = "body";
@@ -1153,17 +1160,17 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 
     var notes = state.data.notes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
 
-    if (sealedNow() && notes.length) {
-      countEl.textContent = notes.length + " 句已挂上";
+    if (sealedNow()) {
+      countEl.textContent = notes.length ? notes.length + " 句已挂上" : "全封着，平安夜见";
       more.hidden = true;
       var seal = document.createElement("div");
       seal.className = "seal";
       seal.innerHTML =
         '<div class="sealTree">🎄</div>' +
         '<div class="sealNum">' + notes.length + '</div>' +
-        '<div class="sealT">句祝福已经挂在上面</div>' +
+        '<div class="sealT">' + (notes.length ? "句祝福已经挂在上面" : "句都还没挂，等你第一句") + '</div>' +
         '<div class="sealS">平安夜 20:00 一起拆开 · 还有 ' + revealLeft() + '</div>' +
-        '<div class="sealHint">现在挂上还来得及，到点一块儿看</div>';
+        '<div class="sealHint">现在写，到点才看得见；别人写的也一样</div>';
       list.appendChild(seal);
       return;
     }
