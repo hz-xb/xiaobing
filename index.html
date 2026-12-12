@@ -502,10 +502,9 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 /* ===================== 关于 ===================== */
 .me{display:flex;align-items:center;gap:14px}
 .meAva{
-  width:64px;height:64px;flex:none;display:grid;place-items:center;
-  border:var(--line);border-radius:20px;background:var(--purple);color:#fff;
-  font-size:26px;font-weight:900;box-shadow:var(--hard-sm);
-  transform:rotate(-4deg);
+  width:66px;height:66px;flex:none;display:block;object-fit:cover;
+  border:var(--line);border-radius:20px;background:var(--purple);
+  box-shadow:var(--hard-sm);transform:rotate(-4deg);
 }
 .meInfo b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em}
 .meInfo span{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-top:2px}
@@ -733,7 +732,7 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 
         <div class="card">
           <div class="me">
-            <div class="meAva">冰</div>
+            <img class="meAva" src="assets/avatar.jpg" alt="小冰的头像">
             <div class="meInfo">
               <b>小冰</b>
               <span>08 / 09 · 河南 · 夜猫子</span>
