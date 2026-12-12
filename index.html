@@ -366,6 +366,24 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
 .empty p{margin:0;font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.9}
 
+.seal{
+  position:relative;overflow:hidden;text-align:center;
+  padding:26px 18px 24px;border-radius:20px;
+  background:linear-gradient(160deg,#fffdf6,#f6f0ff);
+  border:var(--line);box-shadow:4px 4px 0 rgba(18,16,26,.9);
+}
+.sealTree{font-size:34px;line-height:1;animation:bob 3s ease-in-out infinite}
+.sealNum{
+  font-family:var(--font-disp,system-ui);font-size:52px;font-weight:900;line-height:1.1;
+  margin-top:6px;letter-spacing:-.02em;
+}
+.sealT{margin-top:2px;font-size:15px;font-weight:900}
+.sealS{
+  display:inline-block;margin-top:10px;padding:7px 14px;border-radius:999px;
+  background:var(--ink);color:#FFE05C;font-size:12px;font-weight:800;letter-spacing:.02em;
+}
+.sealHint{margin-top:10px;font-size:12px;font-weight:700;color:#8B879B}
+
 .sk{background:#fff;border:var(--line);border-radius:18px;padding:15px;box-shadow:4px 4px 0 rgba(18,16,26,.9)}
 .skBar{
   height:9px;border-radius:5px;
@@ -697,6 +715,18 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
   var MAX_WISH = 80;
   var COOLDOWN = 15000;
 
+  /* 平安夜 20:00 之前，留言一律封着，到点一起拆 */
+  var REVEAL = Date.parse("2026-12-24T20:00:00+08:00");
+  function sealedNow() { return Date.now() < REVEAL; }
+  function revealLeft() {
+    var ms = REVEAL - Date.now();
+    if (ms <= 0) return "";
+    var d = Math.floor(ms / 86400000);
+    var h = Math.floor(ms % 86400000 / 3600000);
+    var m = Math.floor(ms % 3600000 / 60000);
+    return d > 0 ? d + " 天 " + h + " 小时" : h + " 小时 " + m + " 分";
+  }
+
   var LS_DRAFT = "xb_draft_v3";
   var LS_LAST = "xb_last_post_v3";
   var LS_LIKE = "xb_liked_v3";
@@ -962,7 +992,14 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 
     var box = $("latestBox");
     box.textContent = "";
-    if (notes.length) {
+    if (notes.length && sealedNow()) {
+      var sp = document.createElement("p");
+      sp.className = "body";
+      sp.style.color = "#8B879B";
+      sp.textContent = notes.length + " 句已经挂上，平安夜 20:00 一起拆开。";
+      box.appendChild(sp);
+      $("latestTime").textContent = "还有 " + revealLeft();
+    } else if (notes.length) {
       var latest = notes[0];
       var meta = document.createElement("div");
       meta.className = "meta";
@@ -1115,6 +1152,22 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     }
 
     var notes = state.data.notes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+
+    if (sealedNow() && notes.length) {
+      countEl.textContent = notes.length + " 句已挂上";
+      more.hidden = true;
+      var seal = document.createElement("div");
+      seal.className = "seal";
+      seal.innerHTML =
+        '<div class="sealTree">🎄</div>' +
+        '<div class="sealNum">' + notes.length + '</div>' +
+        '<div class="sealT">句祝福已经挂在上面</div>' +
+        '<div class="sealS">平安夜 20:00 一起拆开 · 还有 ' + revealLeft() + '</div>' +
+        '<div class="sealHint">现在挂上还来得及，到点一块儿看</div>';
+      list.appendChild(seal);
+      return;
+    }
+
     if (!notes.length) {
       countEl.textContent = "还没有人说话";
       more.hidden = true;
@@ -1375,7 +1428,7 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
       store(LS_LAST, String(Date.now()));
       state.shown = Math.max(PAGE_SIZE, state.shown + 1);
       renderAll();
-      toast("贴好了，谢谢你来说话");
+      toast(sealedNow() ? "挂上了 ✓ 平安夜 20:00 一起拆开" : "贴好了，谢谢你来说话");
       switchTab("notes");
       elViewport.scrollTo({ top: 240, behavior: "smooth" });
     }).catch(function (err) {
