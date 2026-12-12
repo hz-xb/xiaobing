@@ -82,10 +82,16 @@ body::before{
 .pane.on{display:block;animation:fadeUp .26s ease both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
+.tabTree{
+  background:#FFE05C;border:2px solid var(--ink)!important;box-shadow:3px 3px 0 rgba(18,16,26,.9);
+  transform:translateY(-3px);
+}
+.tabTree i{font-size:19px!important;line-height:1.05}
+.tabTree.on{background:#FFE05C}
 .tabbar{
   flex:none;
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(5,1fr);
   gap:6px;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom));
   background:#FFFDF9;
@@ -366,6 +372,43 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
 .empty p{margin:0;font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.9}
 
+
+/* ---------- 公开时间选择 / 祝福树 ---------- */
+.whenBox{margin-top:14px}
+.seg3{grid-template-columns:repeat(3,1fr);gap:6px}
+.seg3 .segBtn{font-size:11.5px;padding:9px 4px;letter-spacing:0}
+
+.treeCard{padding:14px 12px 16px}
+.treeStage{position:relative;height:392px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%,#2b2358 0%,#1c1740 60%,#151233 100%)}
+.treeSvg{position:absolute;inset:0;width:100%;height:100%}
+.ornLayer{position:absolute;inset:0}
+.orn{
+  position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:900;color:#12101A;
+  background:#FFFDF6;border:2px solid #12101A;box-shadow:2px 2px 0 rgba(18,16,26,.55);
+  cursor:pointer;transition:transform .16s ease;padding:0;
+}
+.orn:active{transform:scale(.9)}
+.orn.lock{background:#3b3470;color:#FFE05C;border-color:#0d0b20;box-shadow:none;font-size:15px}
+.orn .dot{position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:#FF5C8A;border:1.5px solid #fff}
+.treeTip{margin:10px 4px 0;font-size:12px;font-weight:700;color:#8B879B;text-align:center}
+
+.sheetWrap{position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;
+  background:rgba(12,10,26,.45);backdrop-filter:blur(2px)}
+.sheetWrap[hidden]{display:none}
+.sheetCard{width:100%;background:#FFFDF6;border-top-left-radius:24px;border-top-right-radius:24px;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-top:var(--line);
+  animation:sheetUp .22s ease}
+@keyframes sheetUp{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
+.sheetTop{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:900}
+.sheetTop .who{color:var(--ink)}
+.sheetTop .when{margin-left:auto;font-size:11px;font-weight:800;color:#8B879B}
+.sheetBody{margin-top:10px;font-size:15px;line-height:1.7;font-weight:600;color:var(--ink)}
+.sheetX{margin-top:14px;width:100%;padding:12px;border-radius:14px;border:var(--line);
+  background:#FFE05C;font-size:14px;font-weight:900;font-family:inherit;cursor:pointer}
+
 .seal{
   position:relative;overflow:hidden;text-align:center;
   padding:26px 18px 24px;border-radius:20px;
@@ -591,14 +634,94 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
             <span class="counter"><b id="len">0</b>/200</span>
           </div>
 
+          <div class="whenBox">
+            <span class="fieldK">什么时候公开</span>
+            <div class="seg seg3" id="whenSeg">
+              <button type="button" class="segBtn on" data-when="now">现在就公开</button>
+              <button type="button" class="segBtn" data-when="xmas">平安夜 20:00</button>
+              <button type="button" class="segBtn" data-when="cny">春节 00:00</button>
+            </div>
+          </div>
+
           <div class="row">
-            <p class="hint" id="hint">公开会带上名字，匿名只留一句话。<br><b style="color:#6C4CF1">留言先锁着，平安夜 20:00 一起开</b></p>
+            <p class="hint" id="hint">公开会带上名字，匿名只留一句话。</p>
             <button type="button" class="btn" id="send">贴上去</button>
           </div>
         </div>
 
         <div class="list" id="noteList"></div>
         <button type="button" class="more" id="more" hidden>看更早的</button>
+      </section>
+
+
+      <!-- ===== 祝福树 ===== -->
+      <section class="pane" data-pane="tree">
+        <div class="paneHead">
+          <h2>祝福树</h2>
+          <p id="treeCount">大家的话都挂在这儿</p>
+        </div>
+
+        <div class="card treeCard">
+          <div class="treeStage" id="treeStage">
+            <svg class="treeSvg" viewBox="0 0 340 400" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <linearGradient id="tg1" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#35B076"/><stop offset="1" stop-color="#136C46"/>
+                </linearGradient>
+                <linearGradient id="tg2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2C9C68"/><stop offset="1" stop-color="#0F5C3C"/>
+                </linearGradient>
+                <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+                  <stop offset="0" stop-color="#FFE9A8" stop-opacity=".55"/>
+                  <stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="snow" cx=".5" cy=".2" r=".8">
+                  <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+
+              <rect x="0" y="0" width="340" height="400" fill="url(#snow)"/>
+              <circle cx="170" cy="48" r="46" fill="url(#glow)"/>
+
+              <path d="M170 26 l9.5 19 21 3 -15.2 14.6 3.7 20.9 -19 -10.4 -19 10.4 3.7 -20.9 -15.2 -14.6 21 -3z" fill="#FFE05C"/>
+
+              <path d="M170 52 L230 146 L110 146 Z" fill="url(#tg1)"/>
+              <path d="M170 104 L250 214 L90 214 Z" fill="url(#tg2)"/>
+              <path d="M170 160 L268 282 L72 282 Z" fill="url(#tg1)"/>
+              <path d="M170 216 L286 352 L54 352 Z" fill="url(#tg2)"/>
+
+              <path d="M110 146 Q140 156 170 146 T230 146" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".94"/>
+              <path d="M90 214 Q130 226 170 214 T250 214" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".94"/>
+              <path d="M72 282 Q121 296 170 282 T268 282" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" opacity=".94"/>
+              <path d="M54 352 Q112 368 170 352 T286 352" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".94"/>
+
+              <path d="M118 168 Q170 196 222 168" stroke="#FFD86B" stroke-width="2.4" fill="none" stroke-dasharray="1 10" stroke-linecap="round" opacity=".95"/>
+              <path d="M104 236 Q170 268 236 236" stroke="#FFD86B" stroke-width="2.4" fill="none" stroke-dasharray="1 10" stroke-linecap="round" opacity=".95"/>
+              <path d="M88 306 Q170 342 252 306" stroke="#FFD86B" stroke-width="2.4" fill="none" stroke-dasharray="1 10" stroke-linecap="round" opacity=".95"/>
+
+              <g fill="#FFF3C4" opacity=".95">
+                <circle cx="136" cy="120" r="2.4"/><circle cx="196" cy="132" r="2.4"/>
+                <circle cx="120" cy="186" r="2.4"/><circle cx="214" cy="196" r="2.4"/>
+                <circle cx="98" cy="252" r="2.4"/><circle cx="240" cy="262" r="2.4"/>
+                <circle cx="150" cy="228" r="2.4"/><circle cx="188" cy="286" r="2.4"/>
+                <circle cx="112" cy="322" r="2.4"/><circle cx="228" cy="330" r="2.4"/>
+              </g>
+
+              <rect x="159" y="344" width="22" height="42" rx="7" fill="#7A4B2A"/>
+              <path d="M54 352 q116 30 232 0 l0 26 q-116 24 -232 0z" fill="#fff" opacity=".95"/>
+            </svg>
+            <div class="ornLayer" id="ornLayer"></div>
+          </div>
+          <p class="treeTip" id="treeTip">点挂件看里面写了什么 · 带锁的还没到点</p>
+        </div>
+
+        <div class="card" style="margin-top:12px;display:flex;align-items:center;gap:12px">
+          <div style="flex:1 1 auto;min-width:0">
+            <b style="font-size:14px;font-weight:900">想也挂一句？</b>
+            <p style="margin:4px 0 0;font-size:11.5px;font-weight:700;color:#8B879B;line-height:1.5">公开时间自己挑：现在、平安夜、春节</p>
+          </div>
+          <button type="button" class="btn" data-go="notes">去留言</button>
+        </div>
       </section>
 
       <!-- ===== 玩法 ===== -->
@@ -685,9 +808,18 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
   <nav class="tabbar" id="tabbar">
     <button type="button" class="tab on" data-tab="home"><i>🏠</i>首页</button>
     <button type="button" class="tab" data-tab="notes"><i>💬</i>留言</button>
+    <button type="button" class="tab tabTree" data-tab="tree"><i>🎄</i>祝福树</button>
     <button type="button" class="tab" data-tab="play"><i>🎲</i>玩法</button>
     <button type="button" class="tab" data-tab="about"><i>🙋</i>关于</button>
   </nav>
+</div>
+
+<div class="sheetWrap" id="sheetWrap" hidden>
+  <div class="sheetCard" id="sheetCard">
+    <div class="sheetTop"><span class="who" id="sheetWho">小冰</span><span class="when" id="sheetWhen"></span></div>
+    <div class="sheetBody" id="sheetBody"></div>
+    <button type="button" class="sheetX" id="sheetX">收起</button>
+  </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -715,16 +847,32 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
   var MAX_WISH = 80;
   var COOLDOWN = 15000;
 
-  /* 平安夜 20:00 之前，留言一律封着，到点一起拆 */
-  var REVEAL = Date.parse("2026-12-24T20:00:00+08:00");
-  function sealedNow() { return Date.now() < REVEAL; }
-  function revealLeft() {
-    var ms = REVEAL - Date.now();
+  /* 每条留言自己选什么时候公开：now 立刻 / xmas 平安夜 20:00 / cny 春节 00:00 */
+  var T_NOW = 0;
+  var T_XMAS = Date.parse("2026-12-24T20:00:00+08:00");
+  var T_CNY = Date.parse("2027-02-06T00:00:00+08:00");
+
+  function whenOf(n) {
+    var w = n && n.w;
+    if (w === "xmas") return T_XMAS;
+    if (w === "cny") return T_CNY;
+    return T_NOW;
+  }
+  function isOpen(n) { return Date.now() >= whenOf(n); }
+  function whenLabel(w) {
+    if (w === "xmas") return "平安夜 20:00 开";
+    if (w === "cny") return "春节 00:00 开";
+    return "";
+  }
+  function leftText(ts) {
+    var ms = ts - Date.now();
     if (ms <= 0) return "";
     var d = Math.floor(ms / 86400000);
     var h = Math.floor(ms % 86400000 / 3600000);
     var m = Math.floor(ms % 3600000 / 60000);
-    return d > 0 ? d + " 天 " + h + " 小时" : h + " 小时 " + m + " 分";
+    if (d > 0) return d + " 天 " + h + " 小时";
+    if (h > 0) return h + " 小时 " + m + " 分";
+    return m + " 分钟";
   }
 
   var LS_DRAFT = "xb_draft_v3";
@@ -769,6 +917,7 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     loaded: false,
     failed: "",
     anon: false,
+    when: "now",
     shown: PAGE_SIZE,
     busy: false,
     tab: "home"
@@ -992,15 +1141,16 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
 
     var box = $("latestBox");
     box.textContent = "";
-    if (notes.length && sealedNow()) {
+    var open = notes.filter(isOpen);
+    if (!open.length && notes.length) {
       var sp = document.createElement("p");
       sp.className = "body";
       sp.style.color = "#8B879B";
-      sp.textContent = notes.length + " 句已经挂上，平安夜 20:00 一起拆开。";
+      sp.textContent = notes.length + " 条留言都锁着，到点自己会开。";
       box.appendChild(sp);
-      $("latestTime").textContent = "还有 " + revealLeft();
-    } else if (notes.length) {
-      var latest = notes[0];
+      $("latestTime").textContent = "去祝福树看看";
+    } else if (open.length) {
+      var latest = open[0];
       var meta = document.createElement("div");
       meta.className = "meta";
       meta.style.marginBottom = "7px";
@@ -1016,13 +1166,6 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
       box.appendChild(meta);
       box.appendChild(body);
       $("latestTime").textContent = "共 " + notes.length + " 条";
-    } else if (sealedNow()) {
-      var p = document.createElement("p");
-      p.className = "body";
-      p.style.color = "#8B879B";
-      p.textContent = "留言墙还封着，平安夜 20:00 一起开。";
-      box.appendChild(p);
-      $("latestTime").textContent = "还有 " + revealLeft();
     } else {
       var p = document.createElement("p");
       p.className = "body";
@@ -1075,7 +1218,47 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     return box;
   }
 
+  function makeLocked(item, index) {
+    var art = document.createElement("article");
+    art.className = "note";
+    art.style.setProperty("--accent", "#3b3470");
+    art.style.animationDelay = Math.min(index, 8) * 40 + "ms";
+
+    var top = document.createElement("div");
+    top.className = "noteTop";
+    var ava = document.createElement("span");
+    ava.className = "ava";
+    ava.style.background = "#3b3470";
+    ava.textContent = "🔒";
+    var who = document.createElement("span");
+    who.className = "who";
+    who.textContent = "封着的留言";
+    var tag = document.createElement("span");
+    tag.className = "tagm ano";
+    tag.textContent = whenLabel(item.w) || "待开";
+    var time = document.createElement("span");
+    time.className = "time";
+    time.textContent = leftText(whenOf(item));
+    top.appendChild(ava); top.appendChild(who); top.appendChild(tag); top.appendChild(time);
+
+    var body = document.createElement("p");
+    body.className = "body";
+    body.style.color = "#8B879B";
+    body.textContent = "这条锁着，到点自己会开，现在谁都看不到。";
+
+    var foot = document.createElement("div");
+    foot.className = "noteFoot";
+    var seq = document.createElement("span");
+    seq.className = "seq";
+    seq.textContent = "#" + String(index + 1).padStart(2, "0");
+    foot.appendChild(seq);
+
+    art.appendChild(top); art.appendChild(body); art.appendChild(foot);
+    return art;
+  }
+
   function makeNote(item, index) {
+    if (!isOpen(item)) return makeLocked(item, index);
     var isAnon = !!item.a;
     var color = isAnon ? "#12101A" : avaColor(item.n);
     var liked = likedSet();
@@ -1159,22 +1342,6 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     }
 
     var notes = state.data.notes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-
-    if (sealedNow()) {
-      countEl.textContent = notes.length ? notes.length + " 句已挂上" : "全封着，平安夜见";
-      more.hidden = true;
-      var seal = document.createElement("div");
-      seal.className = "seal";
-      seal.innerHTML =
-        '<div class="sealTree">🎄</div>' +
-        '<div class="sealNum">' + notes.length + '</div>' +
-        '<div class="sealT">' + (notes.length ? "句祝福已经挂在上面" : "句都还没挂，等你第一句") + '</div>' +
-        '<div class="sealS">平安夜 20:00 一起拆开 · 还有 ' + revealLeft() + '</div>' +
-        '<div class="sealHint">现在写，到点才看得见；别人写的也一样</div>';
-      list.appendChild(seal);
-      return;
-    }
-
     if (!notes.length) {
       countEl.textContent = "还没有人说话";
       more.hidden = true;
@@ -1183,9 +1350,10 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     }
 
     var items = notes.slice(0, state.shown);
-    var i;
+    var i, locked = 0;
+    for (i = 0; i < notes.length; i++) if (!isOpen(notes[i])) locked++;
     for (i = 0; i < items.length; i++) list.appendChild(makeNote(items[i], i));
-    countEl.textContent = notes.length + " 条 · " + "最新在最上面";
+    countEl.textContent = notes.length + " 条" + (locked ? " · " + locked + " 条封着" : "") + " · 最新在上";
     more.hidden = notes.length <= state.shown;
   }
 
@@ -1327,6 +1495,72 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     });
   }
 
+  /* ---------------- 祝福树 ---------------- */
+
+  var ORN_SLOTS = [
+    [42, 19], [58, 19],
+    [34, 27], [50, 26], [66, 27],
+    [28, 35], [42, 34], [56, 34], [70, 35],
+    [23, 44], [36, 43], [50, 43], [64, 43], [77, 44],
+    [20, 53], [33, 52], [46, 53], [59, 52], [72, 53], [82, 54],
+    [26, 62], [39, 61], [52, 62], [65, 61], [76, 62],
+    [30, 71], [44, 72], [58, 72], [70, 71],
+    [36, 80], [50, 81], [64, 80]
+  ];
+
+  function renderTree() {
+    var layer = $("ornLayer");
+    if (!layer) return;
+    layer.textContent = "";
+    var notes = state.data.notes.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    var locked = 0, i;
+    for (i = 0; i < notes.length; i++) if (!isOpen(notes[i])) locked++;
+
+    $("treeCount").textContent = notes.length
+      ? "共 " + notes.length + " 句" + (locked ? " · " + locked + " 句还锁着" : "")
+      : "树上还空着";
+
+    var max = Math.min(notes.length, ORN_SLOTS.length);
+    for (i = 0; i < max; i++) {
+      var item = notes[i];
+      var slot = ORN_SLOTS[max > 1 ? Math.round(i * (ORN_SLOTS.length - 1) / (max - 1)) : 0];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "orn" + (isOpen(item) ? "" : " lock");
+      b.style.left = slot[0] + "%";
+      b.style.top = slot[1] + "%";
+      b.textContent = isOpen(item) ? (item.a ? "?" : String(item.n || "友").slice(0, 1)) : "🔒";
+      if (isOpen(item) && !item.a) b.style.background = avaColor(item.n);
+      if (!isOpen(item)) b.setAttribute("aria-label", "锁着的留言");
+      b.addEventListener("click", (function (n) {
+        return function () { openSheet(n); };
+      })(item));
+      layer.appendChild(b);
+    }
+
+    $("treeTip").textContent = notes.length
+      ? (locked ? "点挂件看留言 · 带锁的要等到点才开" : "点挂件看谁说了什么")
+      : "树上还空着，去留言挂第一句";
+  }
+
+  function openSheet(n) {
+    var wrap = $("sheetWrap");
+    if (!wrap) return;
+    if (!isOpen(n)) {
+      toast(whenLabel(n.w) + " · 还有 " + leftText(whenOf(n)));
+      return;
+    }
+    $("sheetWho").textContent = n.a ? "神秘人" : String(n.n || "朋友");
+    $("sheetWhen").textContent = relTime(n.ts || 0) + (n.like ? " · " + n.like + " 个赞" : "");
+    $("sheetBody").textContent = String(n.t || "");
+    wrap.hidden = false;
+  }
+
+  function closeSheet() {
+    var wrap = $("sheetWrap");
+    if (wrap) wrap.hidden = true;
+  }
+
   /* ---------------- 摇好运 ---------------- */
 
   function renderLuck(text) {
@@ -1346,6 +1580,7 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     renderCountdown();
     renderHome();
     renderNotes();
+    renderTree();
     renderPoll();
     renderWishes();
   }
@@ -1416,7 +1651,8 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
       t: text,
       a: state.anon,
       ts: Date.now(),
-      like: 0
+      like: 0,
+      w: state.when || "now"
     };
 
     state.busy = true;
@@ -1435,7 +1671,7 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
       store(LS_LAST, String(Date.now()));
       state.shown = Math.max(PAGE_SIZE, state.shown + 1);
       renderAll();
-      toast(sealedNow() ? "挂上了 ✓ 平安夜 20:00 一起拆开" : "贴好了，谢谢你来说话");
+      toast(item.w === "now" ? "贴好了，谢谢你来说话" : "挂上了 ✓ " + whenLabel(item.w).replace(" 开", "") + " 一起看");
       switchTab("notes");
       elViewport.scrollTo({ top: 240, behavior: "smooth" });
     }).catch(function (err) {
@@ -1608,6 +1844,23 @@ textarea{resize:none;min-height:96px;padding-bottom:24px;display:block}
     if (!btn) return;
     setAnon(btn.getAttribute("data-anon") === "1");
   });
+
+  (function () {
+    var whenBtns = $("whenSeg").querySelectorAll(".segBtn");
+    for (var i = 0; i < whenBtns.length; i++) {
+      whenBtns[i].addEventListener("click", (function (b) {
+        return function () {
+          state.when = b.getAttribute("data-when");
+          var all = $("whenSeg").querySelectorAll(".segBtn");
+          for (var k = 0; k < all.length; k++) all[k].classList.toggle("on", all[k] === b);
+        };
+      })(whenBtns[i]));
+    }
+    $("sheetX").addEventListener("click", closeSheet);
+    $("sheetWrap").addEventListener("click", function (e) {
+      if (e.target === $("sheetWrap")) closeSheet();
+    });
+  })();
 
   $("text").addEventListener("input", function () {
     $("len").textContent = String($("text").value.length);
