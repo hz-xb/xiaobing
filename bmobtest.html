@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mis 同行检测 · Bmob 连通自检</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--line:#e3e6ea;--tx:#1d2025;--weak:#6b7280;--ok:#15803d;--bad:#b91c1c;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--tx);
+       font:17px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:680px;margin:0 auto;padding:18px 14px 60px}
+  h1{font-size:22px;margin:8px 0 4px}
+  .sub{color:var(--weak);font-size:15px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  label{display:block;font-size:15px;color:var(--weak);margin:10px 0 6px}
+  input{width:100%;padding:12px 12px;border:1px solid var(--line);border-radius:10px;
+        font-size:16px;background:#fbfbfc;color:var(--tx)}
+  button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:12px;
+         font-size:18px;font-weight:600;background:#1d2025;color:#fff}
+  button.ghost{background:#eef1f4;color:#1d2025}
+  button:active{opacity:.85}
+  #log{margin-top:14px;background:#fbfbfc;border:1px solid var(--line);border-radius:12px;
+       padding:12px;font:14px/1.65 ui-monospace,Menlo,Consolas,monospace;
+       white-space:pre-wrap;word-break:break-all;min-height:60px}
+  .ok{color:var(--ok);font-weight:600}
+  .bad{color:var(--bad);font-weight:600}
+  .hint{font-size:14px;color:var(--weak);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bmob 连通自检</h1>
+  <div class="sub">用途：确认你这台手机能不能连上 Bmob 云数据库。只在本地跑，密钥不进任何服务器。</div>
+
+  <div class="card">
+    <label>Application ID</label>
+    <input id="appid" placeholder="粘贴 Application ID" autocomplete="off">
+    <label>REST API Key</label>
+    <input id="apikey" placeholder="粘贴 REST API Key" autocomplete="off">
+    <label>表名</label>
+    <input id="table" value="PeerOnline">
+    <button id="btnProbe">① 检测域名 + 读取表</button>
+    <button id="btnPost" class="ghost">② 写入一行测试数据</button>
+    <button id="btnDel" class="ghost">③ 删除刚才写入的那行</button>
+    <div class="hint">顺序点就行。①通了再点②，②拿到 objectId 再点③。</div>
+  </div>
+
+  <div id="log">等待检测…</div>
+</div>
+
+<script>
+const LSK='mis_bmob_cfg';
+const $=id=>document.getElementById(id);
+const logEl=$('log');
+let lastObjectId='';
+let goodHost='';
+
+(function restore(){
+  try{
+    const c=JSON.parse(localStorage.getItem(LSK)||'{}');
+    if(c.appid)$('appid').value=c.appid;
+    if(c.apikey)$('apikey').value=c.apikey;
+    if(c.table)$('table').value=c.table;
+  }catch(e){}
+})();
+
+function cfg(){
+  const c={appid:$('appid').value.trim(),apikey:$('apikey').value.trim(),table:$('table').value.trim()||'PeerOnline'};
+  localStorage.setItem(LSK,JSON.stringify(c));
+  return c;
+}
+function headers(c){
+  return {'X-Bmob-Application-Id':c.appid,'X-Bmob-REST-API-Key':c.apikey,'Content-Type':'application/json'};
+}
+function say(html){ logEl.innerHTML += (logEl.innerHTML.endsWith('\n')||logEl.innerHTML==='等待检测…'?'':'\n') + html + '\n'; }
+function clearLog(){ logEl.innerHTML=''; }
+
+const HOSTS=['https://api.bmobapp.com','https://open2.bmobapp.com','https://open.bmobapp.com','https://api.bmob.cn'];
+
+async function probeOne(host,c){
+  const t0=performance.now();
+  try{
+    const r=await fetch(host+'/1/classes/'+encodeURIComponent(c.table),{method:'GET',headers:headers(c)});
+    const body=await r.text();
+    const ms=Math.round(performance.now()-t0);
+    return {host,status:r.status,ok:r.ok,ms,body};
+  }catch(e){
+    return {host,err:String(e&&e.message||e),ms:Math.round(performance.now()-t0)};
+  }
+}
+
+$('btnProbe').onclick=async()=>{
+  const c=cfg();
+  if(!c.appid||!c.apikey){ clearLog(); say('<span class="bad">先填 Application ID 和 REST API Key</span>'); return; }
+  clearLog();
+  say('开始逐个试域名，表 = '+c.table+'\n');
+  goodHost='';
+  for(const h of HOSTS){
+    const r=await probeOne(h,c);
+    if(r.err){
+      say('<span class="bad">✗ '+r.host+'</span>  '+r.err+'  ('+r.ms+'ms)');
+    }else if(r.ok){
+      say('<span class="ok">✓ '+r.host+'</span>  HTTP '+r.status+'  ('+r.ms+'ms)');
+      say('   → '+r.body.slice(0,400));
+      if(!goodHost) goodHost=r.host;
+    }else{
+      say('<span class="bad">✗ '+r.host+'</span>  HTTP '+r.status+'  ('+r.ms+'ms)');
+      say('   → '+r.body.slice(0,300));
+    }
+  }
+  say('');
+  if(goodHost) say('<span class="ok">可用域名：'+goodHost+'</span>');
+  else say('<span class="bad">四个域名都没通。把这段文字截图发给我。</span>');
+};
+
+$('btnPost').onclick=async()=>{
+  const c=cfg();
+  if(!goodHost){ clearLog(); say('<span class="bad">先点 ① 找到可用域名</span>'); return; }
+  const body=JSON.stringify({name:'测试同学',ts:Date.now()});
+  try{
+    const r=await fetch(goodHost+'/1/classes/'+encodeURIComponent(c.table),{method:'POST',headers:headers(c),body});
+    const txt=await r.text();
+    say('写入 HTTP '+r.status);
+    say('   → '+txt.slice(0,400));
+    try{ lastObjectId=JSON.parse(txt).objectId||''; }catch(e){}
+    if(lastObjectId) say('<span class="ok">拿到 objectId：'+lastObjectId+'（点 ③ 删掉它）</span>');
+  }catch(e){ say('<span class="bad">写入失败：'+e+'</span>'); }
+};
+
+$('btnDel').onclick=async()=>{
+  const c=cfg();
+  if(!lastObjectId){ clearLog(); say('<span class="bad">没有可删的 objectId，先点 ②</span>'); return; }
+  try{
+    const r=await fetch(goodHost+'/1/classes/'+encodeURIComponent(c.table)+'/'+lastObjectId,{method:'DELETE',headers:headers(c)});
+    say('删除 HTTP '+r.status+'  '+(r.status===200?'<span class="ok">已删除</span>':'<span class="bad">没删掉</span>'));
+    lastObjectId='';
+  }catch(e){ say('<span class="bad">删除失败：'+e+'</span>'); }
+};
+</script>
+</body>
+</html>
